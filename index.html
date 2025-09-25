@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Dinosaurus</title>
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            background-color: white;
+            color: black;
+        }
+        canvas {
+            background-color: white;
+            display: block;
+            margin: auto;
+            border: 3px solid black;
+            box-shadow: 0px 0px 10px gray;
+        }
+        button {
+            margin-top: 20px;
+            padding: 20px 40px;
+            font-size: 24px;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            background-color: #007BFF;
+            color: white;
+            box-shadow: 0px 0px 10px #007BFF;
+        }
+        #restartButton {
+            background-color: red;
+            box-shadow: 0px 0px 10px red;
+            display: none;
+        }
+        #author {
+            margin-top: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0px 0px 10px gray;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameScreen">
+        <h1>Game Dinosaurus</h1>
+        <canvas id="gameCanvas" width="1000" height="400"></canvas>
+        <br>
+        <button id="jumpButton" onclick="jump()">Klik-Loncat</button>
+        <button id="restartButton" onclick="restartGame()">Silahkan ulangi lagi!</button>
+        <div id="author">Author : Thonxyzz404</div>
+    </div>
+    <script>
+        let canvas = document.getElementById("gameCanvas");
+        let ctx = canvas.getContext("2d");
+        let restartButton = document.getElementById("restartButton");
+        let dinoImg = new Image();
+        dinoImg.src = "https://rerofya.github.io/resources/dino.svg";
+        let kaktusImg = new Image();
+        kaktusImg.src = "https://rerofya.github.io/resources/cactus.svg";
+        let dino = { x: 50, y: 320, width: 50, height: 50, dy: 0, jumping: false };
+        let obstacles = [];
+        let clouds = [];
+        let score = 0;
+        let gravity = 0.5;
+        let gameSpeed = 5;
+        let isGameOver = false;
+        function drawDino() {
+            ctx.drawImage(dinoImg, dino.x, dino.y, dino.width, dino.height);
+        }
+        function drawGround() {
+            ctx.fillStyle = "black";
+            ctx.fillRect(0, 370, canvas.width, 30);
+        }
+        function drawSun() {
+            ctx.fillStyle = "black";
+            ctx.beginPath();
+            ctx.arc(80, 60, 30, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "black";
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 8; i++) {
+                let angle = (Math.PI / 4) * i;
+                let x1 = 80 + Math.cos(angle) * 35;
+                let y1 = 60 + Math.sin(angle) * 35;
+                let x2 = 80 + Math.cos(angle) * 45;
+                let y2 = 60 + Math.sin(angle) * 45;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+        }
+        function jump() {
+            if (!dino.jumping) {
+                dino.dy = -9;
+                dino.jumping = true;
+            }
+        }
+        function spawnObstacle() {
+            let obstacle = { x: canvas.width, y: 325, width: 35, height: 45 };
+            obstacles.push(obstacle);
+        }
+        function spawnCloud() {
+            let cloud = { x: canvas.width, y: Math.random() * 100 + 20 };
+            clouds.push(cloud);
+        }
+        function drawObstacles() {
+            for (let i = 0; i < obstacles.length; i++) {
+                let obs = obstacles[i];
+                ctx.drawImage(kaktusImg, obs.x, obs.y, obs.width, obs.height);
+                obs.x -= gameSpeed;
+                if (obs.x + obs.width < 0) {
+                    obstacles.splice(i, 1);
+                }
+            }
+        }
+        function drawClouds() {
+            ctx.fillStyle = "gray";
+            for (let i = 0; i < clouds.length; i++) {
+                let cloud = clouds[i];
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, 20, Math.PI * 0.5, Math.PI * 1.5);
+                ctx.arc(cloud.x + 20, cloud.y - 10, 25, Math.PI * 1.0, Math.PI * 2.0);
+                ctx.arc(cloud.x + 40, cloud.y, 20, Math.PI * 1.5, Math.PI * 0.5);
+                ctx.fill();
+                cloud.x -= gameSpeed / 2;
+                if (cloud.x + 50 < 0) {
+                    clouds.splice(i, 1);
+                }
+            }
+        }
+        function checkCollision() {
+            for (let obs of obstacles) {
+                let buffer = 3;
+                if (dino.x + buffer < obs.x + obs.width &&
+                    dino.x + dino.width - buffer > obs.x &&
+                    dino.y + buffer < obs.y + obs.height &&
+                    dino.y + dino.height - buffer > obs.y) {
+                    isGameOver = true;
+                }
+            }
+        }
+        function restartGame() {
+            dino.y = 320;
+            dino.dy = 0;
+            dino.jumping = false;
+            obstacles = [];
+            clouds = [];
+            score = 0;
+            gameSpeed = 5;
+            isGameOver = false;
+            restartButton.style.display = "none";
+            update();
+        }
+        function update() {
+            if (isGameOver) {
+                restartButton.style.display = "block";
+                return;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            dino.y += dino.dy;
+            if (dino.y < 320) {
+                dino.dy += gravity;
+            } else {
+                dino.y = 320;
+                dino.jumping = false;
+            }
+            score += 1;
+            if (score % 100 === 0) gameSpeed += 0.5;
+            drawGround();
+            drawSun();
+            drawDino();
+            drawObstacles();
+            drawClouds();
+            checkCollision();
+            ctx.fillStyle = "black";
+            ctx.font = "20px Arial";
+            ctx.fillText("Skor: " + score, 140, 40);
+            requestAnimationFrame(update);
+        }
+        update();
+        setInterval(spawnObstacle, 2000);
+        setInterval(spawnCloud, 5000);
+    </script>
+</body>
+</html>
